@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Herramienta para sincronizar sesiones de breathwork con grabaciones de Otter">
+    <meta name="theme-color" content="#1a1a2e">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Breathwork Sync Studio</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🫁</text></svg>">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .header p {
+            color: #888;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .upload-section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .upload-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .upload-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .upload-box {
+            border: 2px dashed rgba(102, 126, 234, 0.5);
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .upload-box:hover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.05);
+        }
+        
+        .upload-box.has-file {
+            border-style: solid;
+            border-color: #4ade80;
+            background: rgba(74, 222, 128, 0.05);
+        }
+        
+        .upload-box input {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+        
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+        
+        .upload-label {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        
+        .upload-hint {
+            font-size: 0.85rem;
+            color: #888;
+        }
+        
+        .file-name {
+            margin-top: 10px;
+            font-size: 0.9rem;
+            color: #4ade80;
+            word-break: break-all;
+        }
+        
+        .controls-section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .main-controls {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 14px 28px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.15);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .speed-control {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        
+        .speed-label {
+            font-weight: 600;
+            min-width: 60px;
+        }
+        
+        .speed-slider {
+            width: 200px;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255,255,255,0.1);
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        .speed-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            cursor: pointer;
+        }
+        
+        .speed-value {
+            min-width: 50px;
+            text-align: center;
+            font-weight: 600;
+            color: #667eea;
+        }
+        
+        .sync-section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 24px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .sync-title {
+            font-size: 1.2rem;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .sync-slider-container {
+            margin-bottom: 20px;
+        }
+        
+        .sync-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            color: #888;
+        }
+        
+        .sync-slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        .sync-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #fff;
+            cursor: grab;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+        
+        .sync-slider::-webkit-slider-thumb:active {
+            cursor: grabbing;
+        }
+        
+        .sync-info {
+            display: flex;
+            justify-content: space-between;
+            padding: 16px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 10px;
+            margin-top: 16px;
+        }
+        
+        .sync-info-item {
+            text-align: center;
+        }
+        
+        .sync-info-label {
+            font-size: 0.8rem;
+            color: #888;
+            margin-bottom: 4px;
+        }
+        
+        .sync-info-value {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #4ade80;
+        }
+        
+        .transcript-section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid rgba(255,255,255,0.1);
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .transcript-title {
+            font-size: 1.2rem;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .transcript-content {
+            line-height: 1.8;
+        }
+        
+        .transcript-segment {
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            gap: 12px;
+        }
+        
+        .transcript-segment:hover {
+            background: rgba(102, 126, 234, 0.1);
+        }
+        
+        .transcript-segment.active {
+            background: rgba(102, 126, 234, 0.2);
+            border-left: 3px solid #667eea;
+        }
+        
+        .transcript-time {
+            color: #667eea;
+            font-weight: 600;
+            font-size: 0.85rem;
+            min-width: 60px;
+        }
+        
+        .transcript-text {
+            flex: 1;
+            color: #ddd;
+        }
+        
+        .export-section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 24px;
+            margin-top: 24px;
+            border: 1px solid rgba(255,255,255,0.1);
+            text-align: center;
+        }
+        
+        .status-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.9);
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(10px);
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ef4444;
+        }
+        
+        .status-indicator.ready {
+            background: #4ade80;
+        }
+        
+        .status-indicator.playing {
+            background: #667eea;
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        .drop-zone {
+            border: 3px dashed #667eea;
+            background: rgba(102, 126, 234, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🫁 Breathwork Sync Studio</h1>
+        <p>Sincroniza manualmente tu sesión de breathwork con tu grabación de Otter</p>
+    </div>
+    
+    <div class="container">
+        <!-- Upload Section -->
+        <div class="upload-section">
+            <div class="upload-grid">
+                <div class="upload-box" id="breathworkUpload">
+                    <input type="file" accept="audio/*" id="breathworkFile">
+                    <div class="upload-icon">🎵</div>
+                    <div class="upload-label">Sesión de Breathwork</div>
+                    <div class="upload-hint">Arrastra o haz clic para cargar<br>MP3, WAV, M4A...</div>
+                    <div class="file-name hidden" id="breathworkFilename"></div>
+                </div>
+                
+                <div class="upload-box" id="otterUpload">
+                    <input type="file" accept="audio/*,text/plain" id="otterFile">
+                    <div class="upload-icon">🎙️</div>
+                    <div class="upload-label">Grabación de Otter</div>
+                    <div class="upload-hint">Audio MP3 o transcripción TXT<br>de tu voz durante la sesión</div>
+                    <div class="file-name hidden" id="otterFilename"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Controls Section -->
+        <div class="controls-section" id="controlsSection">
+            <div class="main-controls">
+                <button class="btn" id="playBtn" disabled>
+                    <span>▶️</span> Play
+                </button>
+                <button class="btn btn-secondary" id="pauseBtn" disabled>
+                    <span>⏸️</span> Pause
+                </button>
+                <button class="btn btn-secondary" id="stopBtn" disabled>
+                    <span>⏹️</span> Stop
+                </button>
+                <button class="btn btn-secondary" id="markSyncBtn" disabled>
+                    <span>📍</span> Marcar Sync
+                </button>
+            </div>
+            
+            <div class="speed-control">
+                <span class="speed-label">Velocidad:</span>
+                <input type="range" class="speed-slider" id="speedSlider" 
+                       min="0.5" max="2" step="0.1" value="1">
+                <span class="speed-value" id="speedValue">1.0x</span>
+            </div>
+        </div>
+        
+        <!-- Sync Section -->
+        <div class="sync-section" id="syncSection">
+            <div class="sync-title">
+                <span>⚡</span>
+                Ajuste de Sincronización
+            </div>
+            <div class="sync-slider-container">
+                <div class="sync-label">
+                    <span>Adelantar Otter</span>
+                    <span>Retrasar Otter</span>
+                </div>
+                <input type="range" class="sync-slider" id="syncSlider" 
+                       min="-60" max="60" step="0.1" value="0">
+            </div>
+            <div class="sync-info">
+                <div class="sync-info-item">
+                    <div class="sync-info-label">Offset Actual</div>
+                    <div class="sync-info-value" id="syncOffset">0.0s</div>
+                </div>
+                <div class="sync-info-item">
+                    <div class="sync-info-label">Breathwork</div>
+                    <div class="sync-info-value" id="breathworkTime">0:00</div>
+                </div>
+                <div class="sync-info-item">
+                    <div class="sync-info-label">Otter</div>
+                    <div class="sync-info-value" id="otterTime">0:00</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Transcript Section -->
+        <div class="transcript-section" id="transcriptSection">
+            <div class="transcript-title">
+                <span>📝 Transcripción</span>
+                <span style="font-size: 0.85rem; color: #888;">
+                    Haz clic en un segmento para saltar a ese momento
+                </span>
+            </div>
+            <div class="transcript-content" id="transcriptContent">
+                <p style="text-align: center; color: #666; padding: 40px;">
+                    Carga un archivo de transcripción (.txt) para verlo aquí
+                </p>
+            </div>
+        </div>
+        
+        <!-- Export Section -->
+        <div class="export-section" id="exportSection">
+            <button class="btn" id="exportBtn" disabled>
+                <span>💾</span> Exportar Metadata de Sync
+            </button>
+            <p style="margin-top: 12px; font-size: 0.9rem; color: #888;">
+                Guarda el offset y puntos de sync para procesamiento posterior
+            </p>
+        </div>
+    </div>
+    
+    <!-- Status Bar -->
+    <div class="status-bar">
+        <div class="status-item">
+            <div class="status-indicator" id="statusIndicator"></div>
+            <span id="statusText">Esperando archivos...</span>
+        </div>
+        <div class="status-item">
+            <span id="syncPoints">Puntos de sync: 0</span>
+        </div>
+    </div>
+    
+    <!-- Hidden audio elements -->
+    <audio id="breathworkAudio" preload="auto"></audio>
+    <audio id="otterAudio" preload="auto"></audio>
+    
+    <script>
+        // State
+        let state = {
+            breathworkFile: null,
+            otterFile: null,
+            breathworkAudio: null,
+            otterAudio: null,
+            isPlaying: false,
+            speed: 1,
+            syncOffset: 0, // seconds - positive means otter is delayed
+            syncPoints: [],
+            transcript: []
+        };
+        
+        // DOM Elements
+        const elements = {
+            breathworkUpload: document.getElementById('breathworkUpload'),
+            otterUpload: document.getElementById('otterUpload'),
+            breathworkFile: document.getElementById('breathworkFile'),
+            otterFile: document.getElementById('otterFile'),
+            breathworkFilename: document.getElementById('breathworkFilename'),
+            otterFilename: document.getElementById('otterFilename'),
+            playBtn: document.getElementById('playBtn'),
+            pauseBtn: document.getElementById('pauseBtn'),
+            stopBtn: document.getElementById('stopBtn'),
+            markSyncBtn: document.getElementById('markSyncBtn'),
+            speedSlider: document.getElementById('speedSlider'),
+            speedValue: document.getElementById('speedValue'),
+            syncSlider: document.getElementById('syncSlider'),
+            syncOffset: document.getElementById('syncOffset'),
+            breathworkTime: document.getElementById('breathworkTime'),
+            otterTime: document.getElementById('otterTime'),
+            transcriptContent: document.getElementById('transcriptContent'),
+            exportBtn: document.getElementById('exportBtn'),
+            statusIndicator: document.getElementById('statusIndicator'),
+            statusText: document.getElementById('statusText'),
+            syncPoints: document.getElementById('syncPoints'),
+            breathworkAudio: document.getElementById('breathworkAudio'),
+            otterAudio: document.getElementById('otterAudio')
+        };
+        
+        // Format time
+        function formatTime(seconds) {
+            if (!isFinite(seconds) || seconds < 0) return '0:00';
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+        
+        // Update status
+        function updateStatus(text, type = 'default') {
+            elements.statusText.textContent = text;
+            elements.statusIndicator.className = 'status-indicator';
+            if (type === 'ready') elements.statusIndicator.classList.add('ready');
+            if (type === 'playing') elements.statusIndicator.classList.add('playing');
+        }
+        
+        // Handle file upload
+        function handleFileUpload(file, type) {
+            if (!file) return;
+            
+            const isAudio = file.type.startsWith('audio/');
+            const isText = file.type === 'text/plain' || file.name.endsWith('.txt');
+            
+            if (type === 'breathwork') {
+                if (!isAudio) {
+                    alert('Por favor carga un archivo de audio para la sesión de breathwork');
+                    return;
+                }
+                state.breathworkFile = file;
+                elements.breathworkFilename.textContent = file.name;
+                elements.breathworkFilename.classList.remove('hidden');
+                elements.breathworkUpload.classList.add('has-file');
+                
+                // Load audio
+                const url = URL.createObjectURL(file);
+                elements.breathworkAudio.src = url;
+                state.breathworkAudio = elements.breathworkAudio;
+            } else if (type === 'otter') {
+                state.otterFile = file;
+                elements.otterFilename.textContent = file.name;
+                elements.otterFilename.classList.remove('hidden');
+                elements.otterUpload.classList.add('has-file');
+                
+                if (isAudio) {
+                    const url = URL.createObjectURL(file);
+                    elements.otterAudio.src = url;
+                    state.otterAudio = elements.otterAudio;
+                } else if (isText) {
+                    // Parse transcript
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        parseTranscript(e.target.result);
+                    };
+                    reader.readAsText(file);
+                }
+            }
+            
+            checkReady();
+        }
+        
+        // Parse transcript (Otter format)
+        function parseTranscript(text) {
+            const lines = text.split('\n');
+            state.transcript = [];
+            
+            let currentSegment = null;
+            
+            for (const line of lines) {
+                // Try to match Otter format: "Speaker  00:00 Text..."
+                const match = line.match(/^(.*?)\s+(\d{1,2}:\d{2})\s*(.*)$/);
+                if (match) {
+                    const [, speaker, timeStr, text] = match;
+                    const [mins, secs] = timeStr.split(':').map(Number);
+                    const time = mins * 60 + secs;
+                    
+                    if (text.trim()) {
+                        state.transcript.push({
+                            speaker: speaker.trim(),
+                            time: time,
+                            text: text.trim()
+                        });
+                    }
+                }
+            }
+            
+            renderTranscript();
+        }
+        
+        // Render transcript
+        function renderTranscript() {
+            if (state.transcript.length === 0) {
+                elements.transcriptContent.innerHTML = `
+                    <p style="text-align: center; color: #666; padding: 40px;">
+                        No se pudo parsear la transcripción.<br>
+                        Asegúrate de que sea un archivo de Otter válido.
+                    </p>
+                `;
+                return;
+            }
+            
+            elements.transcriptContent.innerHTML = state.transcript.map((seg, i) => `
+                <div class="transcript-segment" data-time="${seg.time}" data-index="${i}">
+                    <div class="transcript-time">${formatTime(seg.time)}</div>
+                    <div class="transcript-text">
+                        <strong>${seg.speaker}:</strong> ${seg.text}
+                    </div>
+                </div>
+            `).join('');
+            
+            // Add click handlers
+            document.querySelectorAll('.transcript-segment').forEach(el => {
+                el.addEventListener('click', () => {
+                    const time = parseFloat(el.dataset.time);
+                    seekTo(time);
+                });
+            });
+        }
+        
+        // Seek to time
+        function seekTo(time) {
+            if (state.breathworkAudio) {
+                state.breathworkAudio.currentTime = time;
+            }
+            if (state.otterAudio) {
+                state.otterAudio.currentTime = Math.max(0, time - state.syncOffset);
+            }
+            updateTimeDisplay();
+        }
+        
+        // Check if ready to play
+        function checkReady() {
+            const hasBreathwork = state.breathworkAudio !== null;
+            const hasOtter = state.otterAudio !== null || state.transcript.length > 0;
+            
+            const ready = hasBreathwork && hasOtter;
+            
+            elements.playBtn.disabled = !ready;
+            elements.pauseBtn.disabled = !ready;
+            elements.stopBtn.disabled = !ready;
+            elements.markSyncBtn.disabled = !ready;
+            elements.exportBtn.disabled = !ready;
+            
+            if (ready) {
+                updateStatus('Listo para reproducir', 'ready');
+            }
+        }
+        
+        // Play/Pause
+        function togglePlay() {
+            if (state.isPlaying) {
+                pause();
+            } else {
+                play();
+            }
+        }
+        
+        function play() {
+            if (state.breathworkAudio) {
+                state.breathworkAudio.playbackRate = state.speed;
+                state.breathworkAudio.play();
+            }
+            if (state.otterAudio) {
+                state.otterAudio.playbackRate = state.speed;
+                // Apply sync offset
+                const targetTime = Math.max(0, state.breathworkAudio.currentTime - state.syncOffset);
+                if (Math.abs(state.otterAudio.currentTime - targetTime) > 0.5) {
+                    state.otterAudio.currentTime = targetTime;
+                }
+                state.otterAudio.play();
+            }
+            state.isPlaying = true;
+            elements.playBtn.innerHTML = '<span>⏸️</span> Pause';
+            updateStatus('Reproduciendo...', 'playing');
+        }
+        
+        function pause() {
+            if (state.breathworkAudio) state.breathworkAudio.pause();
+            if (state.otterAudio) state.otterAudio.pause();
+            state.isPlaying = false;
+            elements.playBtn.innerHTML = '<span>▶️</span> Play';
+            updateStatus('Pausado', 'ready');
+        }
+        
+        function stop() {
+            pause();
+            if (state.breathworkAudio) state.breathworkAudio.currentTime = 0;
+            if (state.otterAudio) state.otterAudio.currentTime = 0;
+            updateTimeDisplay();
+            updateStatus('Detenido', 'ready');
+        }
+        
+        // Mark sync point
+        function markSyncPoint() {
+            if (!state.breathworkAudio) return;
+            
+            const point = {
+                breathworkTime: state.breathworkAudio.currentTime,
+                otterTime: state.otterAudio ? state.otterAudio.currentTime : state.breathworkAudio.currentTime - state.syncOffset,
+                offset: state.syncOffset,
+                timestamp: new Date().toISOString()
+            };
+            
+            state.syncPoints.push(point);
+            elements.syncPoints.textContent = `Puntos de sync: ${state.syncPoints.length}`;
+            
+            // Visual feedback
+            const btn = elements.markSyncBtn;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<span>✅</span> ¡Marcado!';
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+            }, 1000);
+        }
+        
+        // Update time display
+        function updateTimeDisplay() {
+            if (state.breathworkAudio) {
+                elements.breathworkTime.textContent = formatTime(state.breathworkAudio.currentTime);
+            }
+            if (state.otterAudio) {
+                elements.otterTime.textContent = formatTime(state.otterAudio.currentTime);
+            } else {
+                // Estimate based on breathwork time and offset
+                const estimatedTime = state.breathworkAudio ? 
+                    Math.max(0, state.breathworkAudio.currentTime - state.syncOffset) : 0;
+                elements.otterTime.textContent = formatTime(estimatedTime);
+            }
+            
+            // Update active transcript segment
+            if (state.transcript.length > 0 && state.breathworkAudio) {
+                const currentTime = state.breathworkAudio.currentTime;
+                let activeIndex = -1;
+                
+                for (let i = state.transcript.length - 1; i >= 0; i--) {
+                    if (state.transcript[i].time <= currentTime) {
+                        activeIndex = i;
+                        break;
+                    }
+                }
+                
+                document.querySelectorAll('.transcript-segment').forEach((el, i) => {
+                    el.classList.toggle('active', i === activeIndex);
+                    if (i === activeIndex) {
+                        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                });
+            }
+        }
+        
+        // Update sync offset
+        function updateSyncOffset() {
+            state.syncOffset = parseFloat(elements.syncSlider.value);
+            elements.syncOffset.textContent = (state.syncOffset >= 0 ? '+' : '') + state.syncOffset.toFixed(1) + 's';
+            
+            // If playing, adjust otter position
+            if (state.isPlaying && state.otterAudio && state.breathworkAudio) {
+                const targetTime = Math.max(0, state.breathworkAudio.currentTime - state.syncOffset);
+                state.otterAudio.currentTime = targetTime;
+            }
+        }
+        
+        // Update speed
+        function updateSpeed() {
+            state.speed = parseFloat(elements.speedSlider.value);
+            elements.speedValue.textContent = state.speed.toFixed(1) + 'x';
+            
+            if (state.breathworkAudio) state.breathworkAudio.playbackRate = state.speed;
+            if (state.otterAudio) state.otterAudio.playbackRate = state.speed;
+        }
+        
+        // Export metadata
+        function exportMetadata() {
+            const metadata = {
+                breathworkFile: state.breathworkFile ? state.breathworkFile.name : null,
+                otterFile: state.otterFile ? state.otterFile.name : null,
+                syncOffset: state.syncOffset,
+                syncPoints: state.syncPoints,
+                exportedAt: new Date().toISOString()
+            };
+            
+            const blob = new Blob([JSON.stringify(metadata, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `sync-metadata-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        // Event Listeners
+        elements.breathworkFile.addEventListener('change', (e) => handleFileUpload(e.target.files[0], 'breathwork'));
+        elements.otterFile.addEventListener('change', (e) => handleFileUpload(e.target.files[0], 'otter'));
+        
+        elements.playBtn.addEventListener('click', togglePlay);
+        elements.pauseBtn.addEventListener('click', pause);
+        elements.stopBtn.addEventListener('click', stop);
+        elements.markSyncBtn.addEventListener('click', markSyncPoint);
+        elements.exportBtn.addEventListener('click', exportMetadata);
+        
+        elements.speedSlider.addEventListener('input', updateSpeed);
+        elements.syncSlider.addEventListener('input', updateSyncOffset);
+        
+        // Time update loop
+        setInterval(updateTimeDisplay, 100);
+        
+        // Drag and drop
+        [elements.breathworkUpload, elements.otterUpload].forEach((upload, index) => {
+            const type = index === 0 ? 'breathwork' : 'otter';
+            
+            upload.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                upload.classList.add('drop-zone');
+            });
+            
+            upload.addEventListener('dragleave', () => {
+                upload.classList.remove('drop-zone');
+            });
+            
+            upload.addEventListener('drop', (e) => {
+                e.preventDefault();
+                upload.classList.remove('drop-zone');
+                const file = e.dataTransfer.files[0];
+                handleFileUpload(file, type);
+            });
+        });
+        
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT') return;
+            
+            switch(e.key) {
+                case ' ':
+                    e.preventDefault();
+                    togglePlay();
+                    break;
+                case 'Escape':
+                    stop();
+                    break;
+                case 'm':
+                case 'M':
+                    markSyncPoint();
+                    break;
+                case 'ArrowLeft':
+                    if (state.breathworkAudio) {
+                        state.breathworkAudio.currentTime -= 5;
+                    }
+                    break;
+                case 'ArrowRight':
+                    if (state.breathworkAudio) {
+                        state.breathworkAudio.currentTime += 5;
+                    }
+                    break;
+            }
+        });
+    </script>
+</body>
+</html>
