@@ -307,6 +307,40 @@
             color: #4ade80;
         }
         
+        /* Transcript Controls */
+        .transcript-controls {
+            position: sticky;
+            top: 12px;
+            z-index: 90;
+            background: rgba(10, 10, 20, 0.9);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 16px;
+            backdrop-filter: blur(8px);
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .btn-compact {
+            padding: 10px 14px;
+            font-size: 0.9rem;
+            border-radius: 8px;
+        }
+
+        .toggle-inline {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255,255,255,0.08);
+            padding: 8px 10px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            color: #ddd;
+        }
+
         /* Dual Transcript Section */
         .dual-transcript-section {
             display: grid;
@@ -598,6 +632,23 @@
             </div>
         </div>
         
+        <!-- Transcript-local Controls -->
+        <div class="transcript-controls" id="transcriptControls">
+            <button class="btn btn-compact" id="playBtnTranscript" disabled>
+                <span>▶️</span> Play
+            </button>
+            <button class="btn btn-secondary btn-compact" id="markSyncBtnTranscript" disabled>
+                <span>📍</span> Marcar Sync
+            </button>
+            <label class="toggle-inline" for="autoFollowToggle">
+                <input type="checkbox" id="autoFollowToggle" checked>
+                Seguir transcript automáticamente
+            </label>
+            <button class="btn btn-secondary btn-compact" id="goToTopControlsBtn" type="button">
+                <span>⬆️</span> Ir a controles
+            </button>
+        </div>
+
         <!-- Dual Transcript Section -->
         <div class="dual-transcript-section">
             <!-- Breathwork Transcript -->
@@ -685,7 +736,8 @@
             isPlaying: false,
             speed: 1,
             syncOffset: 0,
-            syncPoints: []
+            syncPoints: [],
+            autoFollowTranscript: true
         };
         
         // DOM Elements
@@ -706,6 +758,11 @@
             pauseBtn: document.getElementById('pauseBtn'),
             stopBtn: document.getElementById('stopBtn'),
             markSyncBtn: document.getElementById('markSyncBtn'),
+            playBtnTranscript: document.getElementById('playBtnTranscript'),
+            markSyncBtnTranscript: document.getElementById('markSyncBtnTranscript'),
+            autoFollowToggle: document.getElementById('autoFollowToggle'),
+            goToTopControlsBtn: document.getElementById('goToTopControlsBtn'),
+            controlsSection: document.getElementById('controlsSection'),
             speedSlider: document.getElementById('speedSlider'),
             speedValue: document.getElementById('speedValue'),
             syncSlider: document.getElementById('syncSlider'),
@@ -896,9 +953,11 @@
             const ready = hasBreathwork && hasOtter;
             
             elements.playBtn.disabled = !ready;
+            elements.playBtnTranscript.disabled = !ready;
             elements.pauseBtn.disabled = !ready;
             elements.stopBtn.disabled = !ready;
             elements.markSyncBtn.disabled = !ready;
+            elements.markSyncBtnTranscript.disabled = !ready;
             elements.exportSyncBtn.disabled = !ready;
             elements.exportTranscriptBtn.disabled = !(hasAnyTranscript);
             
@@ -908,6 +967,12 @@
         }
         
         // Play/Pause
+        function syncPlayButtonLabels() {
+            const html = state.isPlaying ? '<span>⏸️</span> Pause' : '<span>▶️</span> Play';
+            elements.playBtn.innerHTML = html;
+            elements.playBtnTranscript.innerHTML = html;
+        }
+
         function togglePlay() {
             if (state.isPlaying) {
                 pause();
@@ -930,7 +995,7 @@
                 state.otterAudio.play();
             }
             state.isPlaying = true;
-            elements.playBtn.innerHTML = '<span>⏸️</span> Pause';
+            syncPlayButtonLabels();
             updateStatus('Reproduciendo...', 'playing');
         }
         
@@ -938,7 +1003,7 @@
             if (state.breathworkAudio) state.breathworkAudio.pause();
             if (state.otterAudio) state.otterAudio.pause();
             state.isPlaying = false;
-            elements.playBtn.innerHTML = '<span>▶️</span> Play';
+            syncPlayButtonLabels();
             updateStatus('Pausado', 'ready');
         }
         
@@ -984,11 +1049,11 @@
             state.syncPoints.push(point);
             elements.syncPoints.textContent = `Puntos de sync: ${state.syncPoints.length}`;
             
-            const btn = elements.markSyncBtn;
-            const originalText = btn.innerHTML;
-            btn.innerHTML = '<span>✅</span> ¡Marcado!';
+            const buttons = [elements.markSyncBtn, elements.markSyncBtnTranscript];
+            const originals = buttons.map((b) => b.innerHTML);
+            buttons.forEach((b) => { b.innerHTML = '<span>✅</span> ¡Marcado!'; });
             setTimeout(() => {
-                btn.innerHTML = originalText;
+                buttons.forEach((b, i) => { b.innerHTML = originals[i]; });
             }, 1000);
         }
         
@@ -1033,7 +1098,7 @@
                 
                 elements.breathworkTranscriptContent.querySelectorAll('.transcript-segment').forEach((el, i) => {
                     el.classList.toggle('active', i === activeIndex);
-                    if (i === activeIndex) {
+                    if (i === activeIndex && state.autoFollowTranscript) {
                         el.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     }
                 });
@@ -1051,7 +1116,7 @@
                 
                 elements.otterTranscriptContent.querySelectorAll('.transcript-segment').forEach((el, i) => {
                     el.classList.toggle('active', i === activeIndex);
-                    if (i === activeIndex) {
+                    if (i === activeIndex && state.autoFollowTranscript) {
                         el.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     }
                 });
@@ -1137,15 +1202,26 @@
         elements.otterTranscriptFile.addEventListener('change', (e) => handleFileUpload(e.target.files[0], 'otterTranscript'));
         
         elements.playBtn.addEventListener('click', togglePlay);
+        elements.playBtnTranscript.addEventListener('click', togglePlay);
         elements.pauseBtn.addEventListener('click', pause);
         elements.stopBtn.addEventListener('click', stop);
         elements.markSyncBtn.addEventListener('click', markSyncPoint);
+        elements.markSyncBtnTranscript.addEventListener('click', markSyncPoint);
         elements.exportSyncBtn.addEventListener('click', exportSyncMetadata);
         elements.exportTranscriptBtn.addEventListener('click', exportMergedTranscript);
         
         elements.speedSlider.addEventListener('input', updateSpeed);
         elements.syncSlider.addEventListener('input', updateSyncOffset);
+        elements.autoFollowToggle.addEventListener('change', (e) => {
+            state.autoFollowTranscript = e.target.checked;
+        });
+        elements.goToTopControlsBtn.addEventListener('click', () => {
+            elements.controlsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
         
+        // Initial UI sync
+        syncPlayButtonLabels();
+
         // Time update loop
         setInterval(() => {
             updateTimeDisplay();
