@@ -198,20 +198,10 @@
             padding: 12px 14px;
         }
         
-        /* Controls */
-        .controls-section {
-            background: rgba(255,255,255,0.05);
-            border-radius: 16px;
-            padding: 24px;
-            margin-bottom: 24px;
-            border: 1px solid rgba(255,255,255,0.1);
-        }
-        
         .main-controls {
             display: flex;
             justify-content: center;
             gap: 16px;
-            margin-bottom: 24px;
             flex-wrap: wrap;
         }
         
@@ -375,6 +365,39 @@
             flex-wrap: wrap;
             align-items: center;
             margin-bottom: 14px;
+        }
+
+        .sync-bottom-toolbar {
+            margin-top: 20px;
+            padding-top: 18px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+            display: flex;
+            gap: 18px;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .sync-bottom-toolbar .main-controls {
+            justify-content: flex-start;
+            flex: 1 1 520px;
+        }
+
+        .sync-bottom-toolbar .speed-control {
+            justify-content: flex-end;
+            flex: 0 1 auto;
+        }
+
+        @media (max-width: 900px) {
+            .sync-bottom-toolbar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .sync-bottom-toolbar .main-controls,
+            .sync-bottom-toolbar .speed-control {
+                justify-content: center;
+            }
         }
 
         .sync-review-columns {
@@ -720,34 +743,6 @@
             </div>
         </div>
         
-        <!-- Controls Section -->
-        <div class="controls-section" id="controlsSection">
-            <div class="main-controls">
-                <button class="btn" id="playBtn" disabled>
-                    <span>▶️</span> Play
-                </button>
-                <button class="btn btn-secondary" id="pauseBtn" disabled>
-                    <span>⏸️</span> Pause
-                </button>
-                <button class="btn btn-secondary" id="stopBtn" disabled>
-                    <span>⏹️</span> Stop
-                </button>
-                <button class="btn btn-secondary" id="markSyncBtn" disabled>
-                    <span>📍</span> Marcar Sync
-                </button>
-                <button class="btn btn-secondary" id="markPauseBtn" disabled>
-                    <span>⏯️</span> Pausa / Re-sync
-                </button>
-            </div>
-            
-            <div class="speed-control">
-                <span class="speed-label">Velocidad:</span>
-                <input type="range" class="speed-slider" id="speedSlider" 
-                       min="0.5" max="2" step="0.1" value="1">
-                <span class="speed-value" id="speedValue">1.0x</span>
-            </div>
-        </div>
-        
         <!-- Sync Section -->
         <div class="sync-section" id="syncSection">
             <div class="sync-title">
@@ -797,6 +792,31 @@
                         <h4>Spans</h4>
                         <div id="spansList" class="sync-review-empty">Los spans aparecerán cuando existan anchors suficientes.</div>
                     </div>
+                </div>
+            </div>
+            <div class="sync-bottom-toolbar" id="controlsSection">
+                <div class="main-controls">
+                    <button class="btn" id="playBtn" disabled>
+                        <span>▶️</span> Play
+                    </button>
+                    <button class="btn btn-secondary" id="pauseBtn" disabled>
+                        <span>⏸️</span> Pause
+                    </button>
+                    <button class="btn btn-secondary" id="stopBtn" disabled>
+                        <span>⏹️</span> Stop
+                    </button>
+                    <button class="btn btn-secondary" id="markSyncBtn" disabled>
+                        <span>📍</span> Marcar Sync
+                    </button>
+                    <button class="btn btn-secondary" id="markPauseBtn" disabled>
+                        <span>⏯️</span> Pausa / Re-sync
+                    </button>
+                </div>
+                <div class="speed-control">
+                    <span class="speed-label">Velocidad:</span>
+                    <input type="range" class="speed-slider" id="speedSlider" 
+                           min="0.5" max="2" step="0.1" value="1">
+                    <span class="speed-value" id="speedValue">1.0x</span>
                 </div>
             </div>
         </div>
