@@ -150,6 +150,53 @@
             justify-content: center;
             gap: 8px;
         }
+
+        .metadata-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        @media (max-width: 960px) {
+            .metadata-grid { grid-template-columns: 1fr 1fr; }
+        }
+
+        @media (max-width: 640px) {
+            .metadata-grid { grid-template-columns: 1fr; }
+        }
+
+        .metadata-field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 0.85rem;
+            color: #bbb;
+        }
+
+        .metadata-field input,
+        .metadata-field select {
+            width: 100%;
+            border: 1px solid rgba(255,255,255,0.14);
+            border-radius: 10px;
+            background: rgba(255,255,255,0.06);
+            color: #fff;
+            padding: 12px 14px;
+            outline: none;
+        }
+
+        .metadata-field select option {
+            color: #111;
+        }
+
+        .metadata-field input::placeholder {
+            color: #777;
+        }
+
+        .sync-load-box {
+            min-height: 100%;
+            padding: 12px 14px;
+        }
         
         /* Controls */
         .controls-section {
@@ -305,6 +352,67 @@
             font-size: 1.3rem;
             font-weight: 700;
             color: #4ade80;
+        }
+
+        .sync-review {
+            margin-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+            padding-top: 18px;
+        }
+
+        .sync-review-summary {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+            color: #b8c0ff;
+            font-size: 0.92rem;
+        }
+
+        .sync-review-columns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        @media (max-width: 900px) {
+            .sync-review-columns { grid-template-columns: 1fr; }
+        }
+
+        .sync-review-panel {
+            background: rgba(0,0,0,0.18);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 12px;
+            padding: 14px;
+            min-height: 140px;
+        }
+
+        .sync-review-panel h4 {
+            font-size: 0.92rem;
+            margin-bottom: 10px;
+            color: #d8dcff;
+        }
+
+        .sync-review-empty {
+            color: #777;
+            font-size: 0.88rem;
+        }
+
+        .sync-item {
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.04);
+            margin-bottom: 8px;
+            font-size: 0.84rem;
+            line-height: 1.5;
+        }
+
+        .sync-item strong {
+            color: #fff;
+        }
+
+        .sync-item-meta {
+            color: #9aa3d6;
         }
         
         /* Transcript Controls */
@@ -575,6 +683,33 @@
                     <div class="file-name hidden" id="otterTranscriptName"></div>
                 </div>
             </div>
+
+            <div class="metadata-grid">
+                <label class="metadata-field">
+                    <span>Session ID</span>
+                    <input type="text" id="sessionIdInput" placeholder="ses_...">
+                </label>
+                <label class="metadata-field">
+                    <span>Otter Bundle ID</span>
+                    <input type="text" id="otterBundleInput" placeholder="otid / bundle">
+                </label>
+                <label class="metadata-field">
+                    <span>Status</span>
+                    <select id="syncStatusSelect">
+                        <option value="draft">draft</option>
+                        <option value="reviewed">reviewed</option>
+                        <option value="canonical">canonical</option>
+                    </select>
+                </label>
+                <div class="transcript-upload-box sync-load-box" id="syncMapUpload">
+                    <input type="file" accept=".json" id="syncMapFile">
+                    <div class="transcript-label">
+                        <span>🧭</span>
+                        <span>Cargar session-sync.json</span>
+                    </div>
+                    <div class="file-name hidden" id="syncMapName"></div>
+                </div>
+            </div>
         </div>
         
         <!-- Controls Section -->
@@ -591,6 +726,9 @@
                 </button>
                 <button class="btn btn-secondary" id="markSyncBtn" disabled>
                     <span>📍</span> Marcar Sync
+                </button>
+                <button class="btn btn-secondary" id="markPauseBtn" disabled>
+                    <span>⏯️</span> Pausa / Re-sync
                 </button>
             </div>
             
@@ -630,6 +768,21 @@
                     <div class="sync-info-value" id="otterTime">0:00</div>
                 </div>
             </div>
+            <div class="sync-review">
+                <div class="sync-review-summary" id="syncReviewSummary">
+                    <span>Sin anchors todavía.</span>
+                </div>
+                <div class="sync-review-columns">
+                    <div class="sync-review-panel">
+                        <h4>Anchors</h4>
+                        <div id="anchorsList" class="sync-review-empty">Marca syncs para crear anchors canónicos.</div>
+                    </div>
+                    <div class="sync-review-panel">
+                        <h4>Spans</h4>
+                        <div id="spansList" class="sync-review-empty">Los spans aparecerán cuando existan anchors suficientes.</div>
+                    </div>
+                </div>
+            </div>
         </div>
         
         <!-- Transcript-local Controls -->
@@ -637,13 +790,16 @@
             <button class="btn btn-compact" id="playBtnTranscript" disabled>
                 <span>▶️</span> Play
             </button>
-            <button class="btn btn-secondary btn-compact" id="markSyncBtnTranscript" disabled>
-                <span>📍</span> Marcar Sync
-            </button>
-            <label class="toggle-inline" for="autoFollowToggle">
-                <input type="checkbox" id="autoFollowToggle" checked>
-                Seguir transcript automáticamente
-            </label>
+                <button class="btn btn-secondary btn-compact" id="markSyncBtnTranscript" disabled>
+                    <span>📍</span> Marcar Sync
+                </button>
+                <button class="btn btn-secondary btn-compact" id="markPauseBtnTranscript" disabled>
+                    <span>⏯️</span> Pausa / Re-sync
+                </button>
+                <label class="toggle-inline" for="autoFollowToggle">
+                    <input type="checkbox" id="autoFollowToggle" checked>
+                    Seguir transcript automáticamente
+                </label>
             <button class="btn btn-secondary btn-compact" id="goToTopControlsBtn" type="button">
                 <span>⬆️</span> Ir a controles
             </button>
@@ -723,12 +879,15 @@
     <audio id="otterAudio" preload="auto"></audio>
     
     <script>
-        // State
+        const CANONICAL_SCHEMA_VERSION = '1.0.0';
+        const SOURCE_TOOL = 'breathwork-sync';
+
         let state = {
             breathworkAudioFile: null,
             breathworkTranscriptFile: null,
             otterAudioFile: null,
             otterTranscriptFile: null,
+            syncMapFile: null,
             breathworkAudio: null,
             otterAudio: null,
             breathworkTranscript: [],
@@ -737,29 +896,42 @@
             speed: 1,
             syncOffset: 0,
             syncPoints: [],
-            autoFollowTranscript: true
+            syncStatus: 'draft',
+            sessionId: '',
+            otterBundleId: '',
+            autoFollowTranscript: true,
+            manualLocalOverride: false,
+            activeBreathworkIndex: -1,
+            activeOtterIndex: -1
         };
-        
-        // DOM Elements
+
         const elements = {
             breathworkAudioUpload: document.getElementById('breathworkUpload'),
             otterAudioUpload: document.getElementById('otterUpload'),
             breathworkTranscriptUpload: document.getElementById('breathworkTranscriptUpload'),
             otterTranscriptUpload: document.getElementById('otterTranscriptUpload'),
+            syncMapUpload: document.getElementById('syncMapUpload'),
             breathworkAudioFile: document.getElementById('breathworkAudioFile'),
             otterAudioFile: document.getElementById('otterAudioFile'),
             breathworkTranscriptFile: document.getElementById('breathworkTranscriptFile'),
             otterTranscriptFile: document.getElementById('otterTranscriptFile'),
+            syncMapFile: document.getElementById('syncMapFile'),
             breathworkFilename: document.getElementById('breathworkFilename'),
             otterFilename: document.getElementById('otterFilename'),
             breathworkTranscriptName: document.getElementById('breathworkTranscriptName'),
             otterTranscriptName: document.getElementById('otterTranscriptName'),
+            syncMapName: document.getElementById('syncMapName'),
+            sessionIdInput: document.getElementById('sessionIdInput'),
+            otterBundleInput: document.getElementById('otterBundleInput'),
+            syncStatusSelect: document.getElementById('syncStatusSelect'),
             playBtn: document.getElementById('playBtn'),
             pauseBtn: document.getElementById('pauseBtn'),
             stopBtn: document.getElementById('stopBtn'),
             markSyncBtn: document.getElementById('markSyncBtn'),
+            markPauseBtn: document.getElementById('markPauseBtn'),
             playBtnTranscript: document.getElementById('playBtnTranscript'),
             markSyncBtnTranscript: document.getElementById('markSyncBtnTranscript'),
+            markPauseBtnTranscript: document.getElementById('markPauseBtnTranscript'),
             autoFollowToggle: document.getElementById('autoFollowToggle'),
             goToTopControlsBtn: document.getElementById('goToTopControlsBtn'),
             controlsSection: document.getElementById('controlsSection'),
@@ -778,67 +950,214 @@
             statusIndicator: document.getElementById('statusIndicator'),
             statusText: document.getElementById('statusText'),
             syncPoints: document.getElementById('syncPoints'),
+            syncReviewSummary: document.getElementById('syncReviewSummary'),
+            anchorsList: document.getElementById('anchorsList'),
+            spansList: document.getElementById('spansList'),
             breathworkAudio: document.getElementById('breathworkAudio'),
             otterAudio: document.getElementById('otterAudio')
         };
-        
-        // Format time
+
+        function slugify(value) {
+            return String(value || '')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '_')
+                .replace(/^_+|_+$/g, '') || 'sync';
+        }
+
+        function escapeHtml(value) {
+            return String(value || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function normalizeWhitespace(value) {
+            return String(value || '').replace(/\s+/g, ' ').trim();
+        }
+
+        function parseTimecodeToMs(value) {
+            const match = String(value || '').trim().match(/^(?:(\d{1,2}):)?(\d{2}):(\d{2})(?:[.,](\d{1,3}))?$/);
+            if (!match) return null;
+            const hours = Number(match[1] || 0);
+            const minutes = Number(match[2]);
+            const seconds = Number(match[3]);
+            const millis = Number(String(match[4] || '0').padEnd(3, '0').slice(0, 3));
+            return (((hours * 60) + minutes) * 60 + seconds) * 1000 + millis;
+        }
+
         function formatTime(seconds) {
             if (!isFinite(seconds) || seconds < 0) return '0:00';
             const mins = Math.floor(seconds / 60);
             const secs = Math.floor(seconds % 60);
             return `${mins}:${secs.toString().padStart(2, '0')}`;
         }
-        
-        // Update status
+
+        function formatTimeMs(milliseconds) {
+            return formatTime((milliseconds || 0) / 1000);
+        }
+
         function updateStatus(text, type = 'default') {
             elements.statusText.textContent = text;
             elements.statusIndicator.className = 'status-indicator';
             if (type === 'ready') elements.statusIndicator.classList.add('ready');
             if (type === 'playing') elements.statusIndicator.classList.add('playing');
         }
-        
-        // Parse transcript file
-        function parseTranscript(text, source) {
-            const lines = text.split('\n');
-            const segments = [];
-            
-            for (const line of lines) {
-                // Otter format: "Speaker  00:00 Text..."
-                let match = line.match(/^(.*?)\s+(\d{1,2}:\d{2}(?::\d{2})?)\s*(.*)$/);
-                if (!match) {
-                    // SRT format: timestamp lines
-                    match = line.match(/^(\d{2}:\d{2}:\d{2})[,.]\d{3}\s*-->\s*(\d{2}:\d{2}:\d{2})/);
-                    if (match) continue; // Skip timestamp lines, parse next text line
-                }
-                
-                if (match) {
-                    const [, speaker, timeStr, text] = match;
-                    const timeParts = timeStr.split(':').map(Number);
-                    let time = 0;
-                    if (timeParts.length === 2) {
-                        time = timeParts[0] * 60 + timeParts[1];
-                    } else if (timeParts.length === 3) {
-                        time = timeParts[0] * 3600 + timeParts[1] * 60 + timeParts[2];
-                    }
-                    
-                    if (text && text.trim()) {
-                        segments.push({
-                            speaker: speaker.trim() || (source === 'breathwork' ? 'Guía' : 'Tú'),
-                            time: time,
-                            text: text.trim(),
-                            source: source
-                        });
-                    }
-                }
-            }
-            
-            return segments.sort((a, b) => a.time - b.time);
+
+        function setSyncOffset(offsetSeconds) {
+            const bounded = Number.isFinite(offsetSeconds) ? offsetSeconds : 0;
+            state.syncOffset = bounded;
+            elements.syncSlider.value = bounded.toFixed(1);
+            elements.syncOffset.textContent = `${bounded >= 0 ? '+' : ''}${bounded.toFixed(1)}s`;
         }
-        
-        // Render transcript
+
+        function splitSpeakerLabel(text, source) {
+            const normalized = normalizeWhitespace(text);
+            const match = normalized.match(/^([A-Za-zÀ-ÿ0-9 _.'-]{1,40}):\s*(.+)$/);
+            if (!match) {
+                return {
+                    speaker: source === 'breathwork' ? 'Guía' : 'Tú',
+                    text: normalized
+                };
+            }
+            const speaker = normalizeWhitespace(match[1]);
+            if (speaker.split(' ').length > 5) {
+                return {
+                    speaker: source === 'breathwork' ? 'Guía' : 'Tú',
+                    text: normalized
+                };
+            }
+            return {
+                speaker,
+                text: normalizeWhitespace(match[2])
+            };
+        }
+
+        function finalizeSegmentBounds(segments) {
+            const ordered = segments
+                .filter(segment => Number.isFinite(segment.startMs))
+                .sort((a, b) => a.startMs - b.startMs)
+                .map((segment, index, array) => {
+                    const next = array[index + 1];
+                    if (!Number.isFinite(segment.endMs) && next) {
+                        segment.endMs = next.startMs;
+                    }
+                    segment.time = segment.startMs / 1000;
+                    return segment;
+                });
+            return ordered;
+        }
+
+        function parseStructuredTranscript(text, source) {
+            const normalized = String(text || '').replace(/\r/g, '');
+            const blocks = normalized.split(/\n\s*\n/);
+            const segments = [];
+
+            blocks.forEach((block) => {
+                const lines = block
+                    .split('\n')
+                    .map(line => line.trim())
+                    .filter(Boolean);
+                if (!lines.length) return;
+                if (lines[0].toUpperCase() === 'WEBVTT') return;
+
+                let working = [...lines];
+                if (/^\d+$/.test(working[0])) {
+                    working.shift();
+                }
+                const timeLineIndex = working.findIndex(line => line.includes('-->'));
+                if (timeLineIndex === -1) return;
+
+                const timeMatch = working[timeLineIndex].match(
+                    /((?:\d{1,2}:)?\d{2}:\d{2}[.,]\d{1,3})\s*-->\s*((?:\d{1,2}:)?\d{2}:\d{2}[.,]\d{1,3})/
+                );
+                if (!timeMatch) return;
+
+                const startMs = parseTimecodeToMs(timeMatch[1]);
+                const endMs = parseTimecodeToMs(timeMatch[2]);
+                const rawText = normalizeWhitespace(working.slice(timeLineIndex + 1).join(' '));
+                if (!rawText) return;
+                const split = splitSpeakerLabel(rawText, source);
+                segments.push({
+                    speaker: split.speaker,
+                    text: split.text,
+                    rawText,
+                    startMs,
+                    endMs,
+                    source
+                });
+            });
+
+            return finalizeSegmentBounds(segments);
+        }
+
+        function parseOtterLikeTranscript(text, source) {
+            const lines = String(text || '').replace(/\r/g, '').split('\n');
+            const segments = [];
+
+            lines.forEach((line) => {
+                const normalized = normalizeWhitespace(line);
+                if (!normalized) return;
+
+                let match = normalized.match(/^(.*?)\s{2,}(\d{1,2}:\d{2}(?::\d{2})?)\s*(.*)$/);
+                if (!match) {
+                    match = normalized.match(/^(\d{1,2}:\d{2}(?::\d{2})?)\s+(.+)$/);
+                    if (match) {
+                        const startMs = parseTimecodeToMs(match[1]);
+                        const split = splitSpeakerLabel(match[2], source);
+                        if (split.text) {
+                            segments.push({
+                                speaker: split.speaker,
+                                text: split.text,
+                                rawText: split.text,
+                                startMs,
+                                endMs: null,
+                                source
+                            });
+                        }
+                        return;
+                    }
+                }
+
+                if (!match) {
+                    if (segments.length > 0) {
+                        segments[segments.length - 1].text = normalizeWhitespace(
+                            `${segments[segments.length - 1].text} ${normalized}`
+                        );
+                        segments[segments.length - 1].rawText = segments[segments.length - 1].text;
+                    }
+                    return;
+                }
+
+                const rawSpeaker = normalizeWhitespace(match[1]);
+                const startMs = parseTimecodeToMs(match[2]);
+                const body = normalizeWhitespace(match[3] || '');
+                const split = splitSpeakerLabel(body, source);
+                segments.push({
+                    speaker: rawSpeaker || split.speaker || (source === 'breathwork' ? 'Guía' : 'Tú'),
+                    text: split.text || body,
+                    rawText: body,
+                    startMs,
+                    endMs: null,
+                    source
+                });
+            });
+
+            return finalizeSegmentBounds(segments.filter(segment => segment.text));
+        }
+
+        function parseTranscript(text, source, fileName) {
+            const lowerName = String(fileName || '').toLowerCase();
+            if (lowerName.endsWith('.srt') || lowerName.endsWith('.vtt') || String(text).includes('-->')) {
+                const structured = parseStructuredTranscript(text, source);
+                if (structured.length) return structured;
+            }
+            return parseOtterLikeTranscript(text, source);
+        }
+
         function renderTranscript(segments, container, badge, source) {
-            if (segments.length === 0) {
+            if (!segments.length) {
                 container.innerHTML = `
                     <div class="transcript-empty">
                         <p>No se pudo parsear la transcripción</p>
@@ -849,156 +1168,332 @@
                 badge.style.color = '#fca5a5';
                 return;
             }
-            
-            container.innerHTML = segments.map((seg, i) => `
-                <div class="transcript-segment source-${seg.source}" data-time="${seg.time}" data-index="${i}" data-source="${seg.source}">
-                    <div class="transcript-time">${formatTime(seg.time)}</div>
+
+            container.innerHTML = segments.map((segment, index) => `
+                <div class="transcript-segment source-${segment.source}" data-time-ms="${segment.startMs}" data-index="${index}" data-source="${segment.source}">
+                    <div class="transcript-time">${formatTimeMs(segment.startMs)}</div>
                     <div class="transcript-text">
-                        <div class="transcript-speaker">${seg.speaker}</div>
-                        ${seg.text}
+                        <div class="transcript-speaker">${escapeHtml(segment.speaker)}</div>
+                        ${escapeHtml(segment.text)}
                     </div>
                 </div>
             `).join('');
-            
+
             badge.textContent = `${segments.length} segmentos`;
             badge.style.background = 'rgba(74, 222, 128, 0.2)';
             badge.style.color = '#86efac';
-            
-            // Add click handlers
-            container.querySelectorAll('.transcript-segment').forEach(el => {
-                el.addEventListener('click', () => {
-                    const time = parseFloat(el.dataset.time);
-                    const source = el.dataset.source;
-                    seekTo(time, source);
+
+            container.querySelectorAll('.transcript-segment').forEach((element) => {
+                element.addEventListener('click', () => {
+                    const timeMs = Number(element.dataset.timeMs || 0);
+                    const sourceName = element.dataset.source;
+                    seekTo(timeMs / 1000, sourceName);
                 });
             });
         }
-        
-        // Handle file upload
-        function handleFileUpload(file, type) {
-            if (!file) return;
-            
-            const isAudio = file.type.startsWith('audio/');
-            const isText = file.type === 'text/plain' || file.name.endsWith('.txt') || file.name.endsWith('.srt') || file.name.endsWith('.vtt');
-            
-            if (type === 'breathworkAudio') {
-                if (!isAudio) {
-                    alert('Por favor carga un archivo de audio');
-                    return;
-                }
-                state.breathworkAudioFile = file;
-                elements.breathworkFilename.textContent = file.name;
-                elements.breathworkFilename.classList.remove('hidden');
-                elements.breathworkAudioUpload.classList.add('has-file');
-                
-                const url = URL.createObjectURL(file);
-                elements.breathworkAudio.src = url;
-                state.breathworkAudio = elements.breathworkAudio;
-            } else if (type === 'otterAudio') {
-                if (!isAudio) {
-                    alert('Por favor carga un archivo de audio');
-                    return;
-                }
-                state.otterAudioFile = file;
-                elements.otterFilename.textContent = file.name;
-                elements.otterFilename.classList.remove('hidden');
-                elements.otterAudioUpload.classList.add('has-file');
-                
-                const url = URL.createObjectURL(file);
-                elements.otterAudio.src = url;
-                state.otterAudio = elements.otterAudio;
-            } else if (type === 'breathworkTranscript') {
-                if (!isText) {
-                    alert('Por favor carga un archivo de texto (.txt, .srt)');
-                    return;
-                }
-                state.breathworkTranscriptFile = file;
-                elements.breathworkTranscriptName.textContent = file.name;
-                elements.breathworkTranscriptName.classList.remove('hidden');
-                elements.breathworkTranscriptUpload.classList.add('has-file');
-                
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    state.breathworkTranscript = parseTranscript(e.target.result, 'breathwork');
-                    renderTranscript(state.breathworkTranscript, elements.breathworkTranscriptContent, elements.breathworkBadge, 'breathwork');
-                };
-                reader.readAsText(file);
-            } else if (type === 'otterTranscript') {
-                if (!isText) {
-                    alert('Por favor carga un archivo de texto (.txt, .srt)');
-                    return;
-                }
-                state.otterTranscriptFile = file;
-                elements.otterTranscriptName.textContent = file.name;
-                elements.otterTranscriptName.classList.remove('hidden');
-                elements.otterTranscriptUpload.classList.add('has-file');
-                
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    state.otterTranscript = parseTranscript(e.target.result, 'otter');
-                    renderTranscript(state.otterTranscript, elements.otterTranscriptContent, elements.otterBadge, 'otter');
-                };
-                reader.readAsText(file);
-            }
-            
-            checkReady();
+
+        function buildFileDescriptor(file) {
+            if (!file) return null;
+            return {
+                file_name: file.name,
+                mime_type: file.type || null,
+                size_bytes: Number(file.size) || null
+            };
         }
-        
-        // Check if ready to play
+
+        function getCurrentTranscriptSegment(transcript, timeMs) {
+            for (let index = transcript.length - 1; index >= 0; index -= 1) {
+                if (transcript[index].startMs <= timeMs) {
+                    return transcript[index];
+                }
+            }
+            return null;
+        }
+
+        function getOrderedAnchors() {
+            return [...state.syncPoints].sort((left, right) => {
+                if (left.breathworkTimeMs !== right.breathworkTimeMs) {
+                    return left.breathworkTimeMs - right.breathworkTimeMs;
+                }
+                return left.otterTimeMs - right.otterTimeMs;
+            });
+        }
+
+        function deriveOriginFromAnchor(anchor) {
+            const offsetMs = anchor.derivedOffsetMs;
+            return {
+                breathworkStartMs: Math.max(0, offsetMs),
+                otterStartMs: Math.max(0, -offsetMs)
+            };
+        }
+
+        function deriveSpansFromAnchors(anchors) {
+            if (!anchors.length) return [];
+            const spans = [];
+            const first = anchors[0];
+            const origin = deriveOriginFromAnchor(first);
+            if (
+                origin.breathworkStartMs < first.breathworkTimeMs ||
+                origin.otterStartMs < first.otterTimeMs
+            ) {
+                spans.push({
+                    span_id: `${buildSessionSyncMapId()}__span_00`,
+                    start_anchor_id: first.anchorId,
+                    end_anchor_id: first.anchorId,
+                    breathwork_start_ms: origin.breathworkStartMs,
+                    breathwork_end_ms: first.breathworkTimeMs,
+                    otter_start_ms: origin.otterStartMs,
+                    otter_end_ms: first.otterTimeMs,
+                    mapping_mode: 'global_offset',
+                    pause_gap_ms: 0,
+                    confidence: 0.55,
+                    notes: 'Derived pre-anchor offset span.',
+                    review_flags: ['derived_pre_anchor']
+                });
+            }
+
+            for (let index = 0; index < anchors.length - 1; index += 1) {
+                const current = anchors[index];
+                const next = anchors[index + 1];
+                const breathworkDeltaMs = next.breathworkTimeMs - current.breathworkTimeMs;
+                const otterDeltaMs = next.otterTimeMs - current.otterTimeMs;
+                const reviewFlags = [];
+                let mappingMode = 'piecewise_linear';
+                let confidence = 0.92;
+                if (breathworkDeltaMs <= 0 || otterDeltaMs <= 0) {
+                    mappingMode = 'global_offset';
+                    confidence = 0.3;
+                    reviewFlags.push('non_monotonic_anchor_pair');
+                }
+                const pauseGapMs = Math.abs(breathworkDeltaMs - otterDeltaMs);
+                if (pauseGapMs > 1500) {
+                    reviewFlags.push('pause_or_resync_detected');
+                    confidence = Math.min(confidence, 0.78);
+                }
+                spans.push({
+                    span_id: `${buildSessionSyncMapId()}__span_${String(spans.length + 1).padStart(2, '0')}`,
+                    start_anchor_id: current.anchorId,
+                    end_anchor_id: next.anchorId,
+                    breathwork_start_ms: current.breathworkTimeMs,
+                    breathwork_end_ms: next.breathworkTimeMs,
+                    otter_start_ms: current.otterTimeMs,
+                    otter_end_ms: next.otterTimeMs,
+                    mapping_mode: mappingMode,
+                    pause_gap_ms: pauseGapMs,
+                    confidence,
+                    notes: null,
+                    review_flags: reviewFlags
+                });
+            }
+
+            const last = anchors[anchors.length - 1];
+            spans.push({
+                span_id: `${buildSessionSyncMapId()}__span_${String(spans.length + 1).padStart(2, '0')}`,
+                start_anchor_id: last.anchorId,
+                end_anchor_id: null,
+                breathwork_start_ms: last.breathworkTimeMs,
+                breathwork_end_ms: null,
+                otter_start_ms: last.otterTimeMs,
+                otter_end_ms: null,
+                mapping_mode: anchors.length > 1 ? 'open_ended_offset' : 'global_offset',
+                pause_gap_ms: null,
+                confidence: anchors.length > 1 ? 0.65 : 0.45,
+                notes: 'Open-ended suffix span derived from the last anchor.',
+                review_flags: ['open_ended_suffix']
+            });
+            return spans;
+        }
+
+        function buildSessionSyncMapId() {
+            const seed = [
+                state.sessionId || 'session',
+                state.otterBundleId || state.otterAudioFile?.name || 'otter',
+                'session_sync'
+            ].join('_');
+            return `ssm_${slugify(seed)}`;
+        }
+
+        function mapOtterMsToBreathworkMs(otterMs) {
+            const anchors = getOrderedAnchors();
+            if (!anchors.length) {
+                return {
+                    breathworkTimeMs: Math.max(0, otterMs + Math.round(state.syncOffset * 1000)),
+                    mappingMode: 'global_offset',
+                    confidence: 0.3,
+                    spanId: null
+                };
+            }
+            const spans = deriveSpansFromAnchors(anchors);
+            const span = spans.find((candidate) => {
+                if (candidate.otter_end_ms == null) {
+                    return otterMs >= candidate.otter_start_ms;
+                }
+                return otterMs >= candidate.otter_start_ms && otterMs <= candidate.otter_end_ms;
+            }) || spans[spans.length - 1];
+            const startAnchor = anchors.find(anchor => anchor.anchorId === span.start_anchor_id) || anchors[0];
+
+            let breathworkTimeMs;
+            if (
+                span.mapping_mode === 'piecewise_linear' &&
+                span.otter_end_ms != null &&
+                span.breathwork_end_ms != null &&
+                span.otter_end_ms > span.otter_start_ms
+            ) {
+                const ratio = (otterMs - span.otter_start_ms) / (span.otter_end_ms - span.otter_start_ms);
+                breathworkTimeMs = Math.round(
+                    span.breathwork_start_ms + ratio * (span.breathwork_end_ms - span.breathwork_start_ms)
+                );
+            } else {
+                breathworkTimeMs = otterMs + startAnchor.derivedOffsetMs;
+            }
+
+            return {
+                breathworkTimeMs: Math.max(0, breathworkTimeMs),
+                mappingMode: span.mapping_mode,
+                confidence: span.confidence,
+                spanId: span.span_id
+            };
+        }
+
+        function mapBreathworkMsToOtterMs(breathworkMs) {
+            const anchors = getOrderedAnchors();
+            if (!anchors.length) {
+                return {
+                    otterTimeMs: Math.max(0, breathworkMs - Math.round(state.syncOffset * 1000)),
+                    mappingMode: 'global_offset',
+                    confidence: 0.3,
+                    spanId: null
+                };
+            }
+            const spans = deriveSpansFromAnchors(anchors);
+            const span = spans.find((candidate) => {
+                if (candidate.breathwork_end_ms == null) {
+                    return breathworkMs >= candidate.breathwork_start_ms;
+                }
+                return breathworkMs >= candidate.breathwork_start_ms && breathworkMs <= candidate.breathwork_end_ms;
+            }) || spans[spans.length - 1];
+            const startAnchor = anchors.find(anchor => anchor.anchorId === span.start_anchor_id) || anchors[0];
+
+            let otterTimeMs;
+            if (
+                span.mapping_mode === 'piecewise_linear' &&
+                span.breathwork_end_ms != null &&
+                span.otter_end_ms != null &&
+                span.breathwork_end_ms > span.breathwork_start_ms
+            ) {
+                const ratio = (breathworkMs - span.breathwork_start_ms) / (span.breathwork_end_ms - span.breathwork_start_ms);
+                otterTimeMs = Math.round(
+                    span.otter_start_ms + ratio * (span.otter_end_ms - span.otter_start_ms)
+                );
+            } else {
+                otterTimeMs = breathworkMs - startAnchor.derivedOffsetMs;
+            }
+
+            return {
+                otterTimeMs: Math.max(0, otterTimeMs),
+                mappingMode: span.mapping_mode,
+                confidence: span.confidence,
+                spanId: span.span_id
+            };
+        }
+
+        function renderSyncReview() {
+            const anchors = getOrderedAnchors();
+            const spans = deriveSpansFromAnchors(anchors);
+            const syncModel = anchors.length > 1 ? 'piecewise_linear' : 'global_offset_legacy';
+
+            elements.syncPoints.textContent = `Puntos de sync: ${anchors.length}`;
+            elements.syncReviewSummary.innerHTML = [
+                `<span><strong>Status:</strong> ${escapeHtml(state.syncStatus)}</span>`,
+                `<span><strong>Modelo:</strong> ${escapeHtml(syncModel)}</span>`,
+                `<span><strong>Anchors:</strong> ${anchors.length}</span>`,
+                `<span><strong>Spans:</strong> ${spans.length}</span>`
+            ].join('');
+
+            if (!anchors.length) {
+                elements.anchorsList.className = 'sync-review-empty';
+                elements.anchorsList.textContent = 'Marca syncs para crear anchors canónicos.';
+            } else {
+                elements.anchorsList.className = '';
+                elements.anchorsList.innerHTML = anchors.map((anchor, index) => `
+                    <div class="sync-item">
+                        <strong>A${index + 1}</strong> · ${formatTimeMs(anchor.breathworkTimeMs)} ↔ ${formatTimeMs(anchor.otterTimeMs)}
+                        <div class="sync-item-meta">${escapeHtml(anchor.method)} · offset ${(anchor.derivedOffsetMs / 1000).toFixed(1)}s</div>
+                        ${anchor.breathworkExcerpt ? `<div>${escapeHtml(anchor.breathworkExcerpt)}</div>` : ''}
+                        ${anchor.otterExcerpt ? `<div>${escapeHtml(anchor.otterExcerpt)}</div>` : ''}
+                    </div>
+                `).join('');
+            }
+
+            if (!spans.length) {
+                elements.spansList.className = 'sync-review-empty';
+                elements.spansList.textContent = 'Los spans aparecerán cuando existan anchors suficientes.';
+            } else {
+                elements.spansList.className = '';
+                elements.spansList.innerHTML = spans.map((span, index) => `
+                    <div class="sync-item">
+                        <strong>S${index + 1}</strong> · ${formatTimeMs(span.breathwork_start_ms)} → ${span.breathwork_end_ms != null ? formatTimeMs(span.breathwork_end_ms) : '∞'}
+                        <div class="sync-item-meta">${escapeHtml(span.mapping_mode)} · conf ${span.confidence != null ? span.confidence.toFixed(2) : 'n/a'}</div>
+                        <div class="sync-item-meta">Otter ${formatTimeMs(span.otter_start_ms)} → ${span.otter_end_ms != null ? formatTimeMs(span.otter_end_ms) : '∞'}</div>
+                    </div>
+                `).join('');
+            }
+        }
+
         function checkReady() {
-            const hasBreathwork = state.breathworkAudio !== null;
-            const hasOtter = state.otterAudio !== null;
+            const ready = Boolean(state.breathworkAudio && state.otterAudio);
             const hasAnyTranscript = state.breathworkTranscript.length > 0 || state.otterTranscript.length > 0;
-            
-            const ready = hasBreathwork && hasOtter;
-            
-            elements.playBtn.disabled = !ready;
-            elements.playBtnTranscript.disabled = !ready;
-            elements.pauseBtn.disabled = !ready;
-            elements.stopBtn.disabled = !ready;
-            elements.markSyncBtn.disabled = !ready;
-            elements.markSyncBtnTranscript.disabled = !ready;
-            elements.exportSyncBtn.disabled = !ready;
-            elements.exportTranscriptBtn.disabled = !(hasAnyTranscript);
-            
+
+            [
+                elements.playBtn,
+                elements.playBtnTranscript,
+                elements.pauseBtn,
+                elements.stopBtn,
+                elements.markSyncBtn,
+                elements.markSyncBtnTranscript,
+                elements.markPauseBtn,
+                elements.markPauseBtnTranscript,
+                elements.exportSyncBtn
+            ].forEach((button) => {
+                button.disabled = !ready;
+            });
+            elements.exportTranscriptBtn.disabled = !hasAnyTranscript;
+
             if (ready) {
-                updateStatus('Listo para reproducir', 'ready');
+                updateStatus('Listo para reproducir y sincronizar', 'ready');
             }
+            renderSyncReview();
         }
-        
-        // Play/Pause
+
         function syncPlayButtonLabels() {
             const html = state.isPlaying ? '<span>⏸️</span> Pause' : '<span>▶️</span> Play';
             elements.playBtn.innerHTML = html;
             elements.playBtnTranscript.innerHTML = html;
         }
 
-        function togglePlay() {
-            if (state.isPlaying) {
-                pause();
-            } else {
-                play();
+        function syncOtterPlaybackToBreathwork(force = false) {
+            if (!state.otterAudio || !state.breathworkAudio) return;
+            const target = mapBreathworkMsToOtterMs(Math.round(state.breathworkAudio.currentTime * 1000));
+            const targetSeconds = target.otterTimeMs / 1000;
+            if (force || Math.abs(state.otterAudio.currentTime - targetSeconds) > 0.35) {
+                state.otterAudio.currentTime = targetSeconds;
             }
         }
-        
+
         function play() {
-            if (state.breathworkAudio) {
-                state.breathworkAudio.playbackRate = state.speed;
-                state.breathworkAudio.play();
+            if (!state.breathworkAudio || !state.otterAudio) return;
+            state.breathworkAudio.playbackRate = state.speed;
+            state.otterAudio.playbackRate = state.speed;
+            if (!state.manualLocalOverride) {
+                syncOtterPlaybackToBreathwork(true);
             }
-            if (state.otterAudio) {
-                state.otterAudio.playbackRate = state.speed;
-                const targetTime = Math.max(0, state.breathworkAudio.currentTime - state.syncOffset);
-                if (Math.abs(state.otterAudio.currentTime - targetTime) > 0.5) {
-                    state.otterAudio.currentTime = targetTime;
-                }
-                state.otterAudio.play();
-            }
+            state.breathworkAudio.play();
+            state.otterAudio.play();
             state.isPlaying = true;
             syncPlayButtonLabels();
             updateStatus('Reproduciendo...', 'playing');
         }
-        
+
         function pause() {
             if (state.breathworkAudio) state.breathworkAudio.pause();
             if (state.otterAudio) state.otterAudio.pause();
@@ -1006,261 +1501,469 @@
             syncPlayButtonLabels();
             updateStatus('Pausado', 'ready');
         }
-        
+
         function stop() {
             pause();
+            state.manualLocalOverride = false;
             if (state.breathworkAudio) state.breathworkAudio.currentTime = 0;
-            if (state.otterAudio) state.otterAudio.currentTime = 0;
+            if (state.otterAudio) {
+                const mapped = mapBreathworkMsToOtterMs(0);
+                state.otterAudio.currentTime = mapped.otterTimeMs / 1000;
+            }
             updateTimeDisplay();
+            updateActiveSegments();
             updateStatus('Detenido', 'ready');
         }
-        
-        // Seek to time
-        function seekTo(time, source) {
+
+        function togglePlay() {
+            if (state.isPlaying) pause();
+            else play();
+        }
+
+        function seekTo(timeSeconds, source) {
+            const timeMs = Math.max(0, Math.round(timeSeconds * 1000));
+            state.manualLocalOverride = false;
             if (source === 'breathwork' && state.breathworkAudio) {
-                state.breathworkAudio.currentTime = time;
+                state.breathworkAudio.currentTime = timeSeconds;
                 if (state.otterAudio) {
-                    state.otterAudio.currentTime = Math.max(0, time - state.syncOffset);
+                    const mapped = mapBreathworkMsToOtterMs(timeMs);
+                    state.otterAudio.currentTime = mapped.otterTimeMs / 1000;
                 }
             } else if (source === 'otter' && state.otterAudio) {
-                const breathworkTime = time + state.syncOffset;
+                state.otterAudio.currentTime = timeSeconds;
                 if (state.breathworkAudio) {
-                    state.breathworkAudio.currentTime = breathworkTime;
+                    const mapped = mapOtterMsToBreathworkMs(timeMs);
+                    state.breathworkAudio.currentTime = mapped.breathworkTimeMs / 1000;
                 }
-                state.otterAudio.currentTime = time;
             }
             updateTimeDisplay();
             updateActiveSegments();
         }
-        
-        // Mark sync point
-        function markSyncPoint() {
-            if (!state.breathworkAudio) return;
-            
-            const point = {
-                breathworkTime: state.breathworkAudio.currentTime,
-                otterTime: state.otterAudio ? state.otterAudio.currentTime : state.breathworkAudio.currentTime - state.syncOffset,
-                offset: state.syncOffset,
-                breathworkSegment: findCurrentSegment(state.breathworkTranscript, state.breathworkAudio.currentTime),
-                otterSegment: findCurrentSegment(state.otterTranscript, state.otterAudio ? state.otterAudio.currentTime : 0),
-                timestamp: new Date().toISOString()
-            };
-            
-            state.syncPoints.push(point);
-            elements.syncPoints.textContent = `Puntos de sync: ${state.syncPoints.length}`;
-            
-            const buttons = [elements.markSyncBtn, elements.markSyncBtnTranscript];
-            const originals = buttons.map((b) => b.innerHTML);
-            buttons.forEach((b) => { b.innerHTML = '<span>✅</span> ¡Marcado!'; });
+
+        function giveButtonFeedback(buttons) {
+            const originals = buttons.map((button) => button.innerHTML);
+            buttons.forEach((button) => {
+                button.innerHTML = '<span>✅</span> ¡Marcado!';
+            });
             setTimeout(() => {
-                buttons.forEach((b, i) => { b.innerHTML = originals[i]; });
-            }, 1000);
+                buttons.forEach((button, index) => {
+                    button.innerHTML = originals[index];
+                });
+            }, 900);
         }
-        
-        function findCurrentSegment(transcript, time) {
-            for (let i = transcript.length - 1; i >= 0; i--) {
-                if (transcript[i].time <= time) {
-                    return transcript[i];
-                }
-            }
-            return null;
+
+        function createAnchor(method = 'manual_mark') {
+            if (!state.breathworkAudio) return;
+            const breathworkTimeMs = Math.round(state.breathworkAudio.currentTime * 1000);
+            const otterTimeMs = state.otterAudio
+                ? Math.round(state.otterAudio.currentTime * 1000)
+                : Math.max(0, breathworkTimeMs - Math.round(state.syncOffset * 1000));
+            const breathworkSegment = getCurrentTranscriptSegment(state.breathworkTranscript, breathworkTimeMs);
+            const otterSegment = getCurrentTranscriptSegment(state.otterTranscript, otterTimeMs);
+            state.syncPoints.push({
+                anchorId: `${buildSessionSyncMapId()}__anchor_${String(state.syncPoints.length + 1).padStart(2, '0')}`,
+                breathworkTimeMs,
+                otterTimeMs,
+                derivedOffsetMs: breathworkTimeMs - otterTimeMs,
+                method,
+                breathworkExcerpt: breathworkSegment ? `${breathworkSegment.speaker}: ${breathworkSegment.text}` : null,
+                otterExcerpt: otterSegment ? `${otterSegment.speaker}: ${otterSegment.text}` : null,
+                createdAt: new Date().toISOString(),
+                notes: null,
+                reviewFlags: method === 'pause_resume' ? ['pause_or_resync_detected'] : []
+            });
+            state.manualLocalOverride = false;
+            renderSyncReview();
+            giveButtonFeedback(
+                method === 'pause_resume'
+                    ? [elements.markPauseBtn, elements.markPauseBtnTranscript]
+                    : [elements.markSyncBtn, elements.markSyncBtnTranscript]
+            );
         }
-        
-        // Update time display
+
         function updateTimeDisplay() {
-            if (state.breathworkAudio) {
-                elements.breathworkTime.textContent = formatTime(state.breathworkAudio.currentTime);
-            }
-            if (state.otterAudio) {
-                elements.otterTime.textContent = formatTime(state.otterAudio.currentTime);
-            } else {
-                const estimatedTime = state.breathworkAudio ? 
-                    Math.max(0, state.breathworkAudio.currentTime - state.syncOffset) : 0;
-                elements.otterTime.textContent = formatTime(estimatedTime);
-            }
+            const breathworkSeconds = state.breathworkAudio ? state.breathworkAudio.currentTime : 0;
+            const otterSeconds = state.otterAudio
+                ? state.otterAudio.currentTime
+                : Math.max(0, breathworkSeconds - state.syncOffset);
+            elements.breathworkTime.textContent = formatTime(breathworkSeconds);
+            elements.otterTime.textContent = formatTime(otterSeconds);
         }
-        
-        // Update active segments
+
+        function updateSegmentPanel(transcript, container, activeIndex, nextStateKey) {
+            const nodes = container.querySelectorAll('.transcript-segment');
+            if (activeIndex === state[nextStateKey]) return;
+            state[nextStateKey] = activeIndex;
+            nodes.forEach((node, index) => {
+                const isActive = index === activeIndex;
+                node.classList.toggle('active', isActive);
+                if (isActive && state.autoFollowTranscript) {
+                    node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            });
+        }
+
         function updateActiveSegments() {
-            const breathworkTime = state.breathworkAudio ? state.breathworkAudio.currentTime : 0;
-            const otterTime = state.otterAudio ? state.otterAudio.currentTime : 
-                (state.breathworkAudio ? Math.max(0, state.breathworkAudio.currentTime - state.syncOffset) : 0);
-            
-            // Update breathwork transcript
-            if (state.breathworkTranscript.length > 0) {
-                let activeIndex = -1;
-                for (let i = state.breathworkTranscript.length - 1; i >= 0; i--) {
-                    if (state.breathworkTranscript[i].time <= breathworkTime) {
-                        activeIndex = i;
-                        break;
-                    }
-                }
-                
-                elements.breathworkTranscriptContent.querySelectorAll('.transcript-segment').forEach((el, i) => {
-                    el.classList.toggle('active', i === activeIndex);
-                    if (i === activeIndex && state.autoFollowTranscript) {
-                        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }
-                });
-            }
-            
-            // Update otter transcript
-            if (state.otterTranscript.length > 0) {
-                let activeIndex = -1;
-                for (let i = state.otterTranscript.length - 1; i >= 0; i--) {
-                    if (state.otterTranscript[i].time <= otterTime) {
-                        activeIndex = i;
-                        break;
-                    }
-                }
-                
-                elements.otterTranscriptContent.querySelectorAll('.transcript-segment').forEach((el, i) => {
-                    el.classList.toggle('active', i === activeIndex);
-                    if (i === activeIndex && state.autoFollowTranscript) {
-                        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }
-                });
-            }
+            const breathworkMs = state.breathworkAudio ? Math.round(state.breathworkAudio.currentTime * 1000) : 0;
+            const otterMs = state.otterAudio ? Math.round(state.otterAudio.currentTime * 1000) : 0;
+
+            const breathworkIndex = state.breathworkTranscript.findLastIndex
+                ? state.breathworkTranscript.findLastIndex(segment => segment.startMs <= breathworkMs)
+                : (() => {
+                    let candidate = -1;
+                    state.breathworkTranscript.forEach((segment, index) => {
+                        if (segment.startMs <= breathworkMs) candidate = index;
+                    });
+                    return candidate;
+                })();
+            const otterIndex = state.otterTranscript.findLastIndex
+                ? state.otterTranscript.findLastIndex(segment => segment.startMs <= otterMs)
+                : (() => {
+                    let candidate = -1;
+                    state.otterTranscript.forEach((segment, index) => {
+                        if (segment.startMs <= otterMs) candidate = index;
+                    });
+                    return candidate;
+                })();
+
+            updateSegmentPanel(state.breathworkTranscript, elements.breathworkTranscriptContent, breathworkIndex, 'activeBreathworkIndex');
+            updateSegmentPanel(state.otterTranscript, elements.otterTranscriptContent, otterIndex, 'activeOtterIndex');
         }
-        
-        // Update sync offset
+
         function updateSyncOffset() {
-            state.syncOffset = parseFloat(elements.syncSlider.value);
-            elements.syncOffset.textContent = (state.syncOffset >= 0 ? '+' : '') + state.syncOffset.toFixed(1) + 's';
-            
-            if (state.isPlaying && state.otterAudio && state.breathworkAudio) {
-                const targetTime = Math.max(0, state.breathworkAudio.currentTime - state.syncOffset);
-                state.otterAudio.currentTime = targetTime;
+            setSyncOffset(parseFloat(elements.syncSlider.value));
+            if (state.otterAudio && state.breathworkAudio) {
+                state.manualLocalOverride = true;
+                const manualTargetSeconds = Math.max(0, state.breathworkAudio.currentTime - state.syncOffset);
+                state.otterAudio.currentTime = manualTargetSeconds;
+                updateTimeDisplay();
+                updateActiveSegments();
             }
         }
-        
-        // Update speed
+
         function updateSpeed() {
             state.speed = parseFloat(elements.speedSlider.value);
-            elements.speedValue.textContent = state.speed.toFixed(1) + 'x';
-            
+            elements.speedValue.textContent = `${state.speed.toFixed(1)}x`;
             if (state.breathworkAudio) state.breathworkAudio.playbackRate = state.speed;
             if (state.otterAudio) state.otterAudio.playbackRate = state.speed;
         }
-        
-        // Export sync metadata
-        function exportSyncMetadata() {
-            const metadata = {
-                breathworkAudio: state.breathworkAudioFile ? state.breathworkAudioFile.name : null,
-                otterAudio: state.otterAudioFile ? state.otterAudioFile.name : null,
-                breathworkTranscript: state.breathworkTranscriptFile ? state.breathworkTranscriptFile.name : null,
-                otterTranscript: state.otterTranscriptFile ? state.otterTranscriptFile.name : null,
-                syncOffset: state.syncOffset,
-                syncPoints: state.syncPoints,
-                exportedAt: new Date().toISOString()
+
+        function legacySyncPointFromAnchor(anchor) {
+            return {
+                breathworkTime: anchor.breathworkTimeMs / 1000,
+                otterTime: anchor.otterTimeMs / 1000,
+                offset: anchor.derivedOffsetMs / 1000,
+                breathworkSegment: anchor.breathworkExcerpt ? { text: anchor.breathworkExcerpt } : null,
+                otterSegment: anchor.otterExcerpt ? { text: anchor.otterExcerpt } : null,
+                timestamp: anchor.createdAt
             };
-            
-            const blob = new Blob([JSON.stringify(metadata, null, 2)], { type: 'application/json' });
+        }
+
+        function buildCurrentSyncMap() {
+            const anchors = getOrderedAnchors().map((anchor) => ({
+                anchor_id: anchor.anchorId,
+                breathwork_time_ms: anchor.breathworkTimeMs,
+                otter_time_ms: anchor.otterTimeMs,
+                derived_offset_ms: anchor.derivedOffsetMs,
+                method: anchor.method,
+                breathwork_excerpt: anchor.breathworkExcerpt,
+                otter_excerpt: anchor.otterExcerpt,
+                created_at: anchor.createdAt,
+                notes: anchor.notes,
+                review_flags: anchor.reviewFlags || []
+            }));
+            const spans = deriveSpansFromAnchors(getOrderedAnchors());
+            return {
+                schema_version: CANONICAL_SCHEMA_VERSION,
+                analysis_version: 'breathwork-sync-studio-v2',
+                session_sync_map_id: buildSessionSyncMapId(),
+                session_id: state.sessionId || null,
+                source_lane: 'otter',
+                otter_bundle_id: state.otterBundleId || null,
+                sync_model: anchors.length > 1 ? 'piecewise_linear' : 'global_offset_legacy',
+                status: state.syncStatus,
+                source_tool: SOURCE_TOOL,
+                exported_at: new Date().toISOString(),
+                breathwork_audio: buildFileDescriptor(state.breathworkAudioFile),
+                breathwork_transcript: buildFileDescriptor(state.breathworkTranscriptFile),
+                otter_audio: buildFileDescriptor(state.otterAudioFile),
+                otter_transcript: buildFileDescriptor(state.otterTranscriptFile),
+                legacy_sync_offset_ms: Math.round(state.syncOffset * 1000),
+                anchors,
+                spans,
+                syncOffset: state.syncOffset,
+                syncPoints: getOrderedAnchors().map(legacySyncPointFromAnchor)
+            };
+        }
+
+        function exportJson(filename, payload) {
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `breathwork-sync-${new Date().toISOString().split('T')[0]}.json`;
-            a.click();
+            const anchor = document.createElement('a');
+            anchor.href = url;
+            anchor.download = filename;
+            anchor.click();
             URL.revokeObjectURL(url);
         }
-        
-        // Export merged transcript
+
+        function exportSyncMetadata() {
+            exportJson('session-sync.json', buildCurrentSyncMap());
+        }
+
         function exportMergedTranscript() {
-            const merged = {
+            const syncMap = buildCurrentSyncMap();
+            const mergedTimeline = [
+                ...state.breathworkTranscript.map((segment) => ({
+                    speaker: segment.speaker,
+                    text: segment.text,
+                    source: 'breathwork',
+                    adjusted_start_ms: segment.startMs,
+                    adjusted_end_ms: segment.endMs,
+                    raw_start_ms: segment.startMs,
+                    raw_end_ms: segment.endMs
+                })),
+                ...state.otterTranscript.map((segment) => {
+                    const mappedStart = mapOtterMsToBreathworkMs(segment.startMs);
+                    const fallbackEndMs = segment.endMs != null ? segment.endMs : segment.startMs + 5000;
+                    const mappedEnd = mapOtterMsToBreathworkMs(fallbackEndMs);
+                    return {
+                        speaker: segment.speaker,
+                        text: segment.text,
+                        source: 'otter',
+                        adjusted_start_ms: mappedStart.breathworkTimeMs,
+                        adjusted_end_ms: mappedEnd.breathworkTimeMs,
+                        raw_start_ms: segment.startMs,
+                        raw_end_ms: fallbackEndMs,
+                        sync_span_id: mappedStart.spanId,
+                        sync_mapping_mode: mappedStart.mappingMode
+                    };
+                })
+            ].sort((left, right) => left.adjusted_start_ms - right.adjusted_start_ms);
+
+            exportJson('session-sync-merged.json', {
                 session: {
-                    breathworkAudio: state.breathworkAudioFile ? state.breathworkAudioFile.name : null,
-                    otterAudio: state.otterAudioFile ? state.otterAudioFile.name : null,
-                    syncOffset: state.syncOffset,
-                    exportedAt: new Date().toISOString()
+                    session_id: syncMap.session_id,
+                    otter_bundle_id: syncMap.otter_bundle_id,
+                    breathwork_audio: syncMap.breathwork_audio,
+                    otter_audio: syncMap.otter_audio,
+                    source_tool: SOURCE_TOOL,
+                    exported_at: new Date().toISOString()
                 },
+                sync_map: syncMap,
                 breathworkTranscript: state.breathworkTranscript,
                 otterTranscript: state.otterTranscript,
-                mergedTimeline: []
-            };
-            
-            // Create merged timeline
-            const allSegments = [
-                ...state.breathworkTranscript.map(s => ({ ...s, adjustedTime: s.time })),
-                ...state.otterTranscript.map(s => ({ ...s, adjustedTime: s.time + state.syncOffset }))
-            ].sort((a, b) => a.adjustedTime - b.adjustedTime);
-            
-            merged.mergedTimeline = allSegments;
-            
-            const blob = new Blob([JSON.stringify(merged, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `breathwork-merged-${new Date().toISOString().split('T')[0]}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
+                mergedTimeline
+            });
         }
-        
-        // Event Listeners
-        elements.breathworkAudioFile.addEventListener('change', (e) => handleFileUpload(e.target.files[0], 'breathworkAudio'));
-        elements.otterAudioFile.addEventListener('change', (e) => handleFileUpload(e.target.files[0], 'otterAudio'));
-        elements.breathworkTranscriptFile.addEventListener('change', (e) => handleFileUpload(e.target.files[0], 'breathworkTranscript'));
-        elements.otterTranscriptFile.addEventListener('change', (e) => handleFileUpload(e.target.files[0], 'otterTranscript'));
-        
+
+        function hydrateAnchor(rawAnchor, index, fallbackOffsetMs) {
+            const breathworkTimeMs = rawAnchor.breathwork_time_ms != null
+                ? Number(rawAnchor.breathwork_time_ms)
+                : Math.round(Number(rawAnchor.breathworkTime || 0) * 1000);
+            const otterTimeMs = rawAnchor.otter_time_ms != null
+                ? Number(rawAnchor.otter_time_ms)
+                : Math.round(Number(rawAnchor.otterTime || 0) * 1000);
+            const derivedOffsetMs = rawAnchor.derived_offset_ms != null
+                ? Number(rawAnchor.derived_offset_ms)
+                : rawAnchor.offset != null
+                    ? Math.round(Number(rawAnchor.offset) * 1000)
+                    : fallbackOffsetMs != null
+                        ? fallbackOffsetMs
+                        : breathworkTimeMs - otterTimeMs;
+            return {
+                anchorId: rawAnchor.anchor_id || rawAnchor.anchorId || `${buildSessionSyncMapId()}__anchor_${String(index).padStart(2, '0')}`,
+                breathworkTimeMs,
+                otterTimeMs,
+                derivedOffsetMs,
+                method: rawAnchor.method || 'manual_mark',
+                breathworkExcerpt: rawAnchor.breathwork_excerpt || rawAnchor.breathworkSegment?.text || null,
+                otterExcerpt: rawAnchor.otter_excerpt || rawAnchor.otterSegment?.text || null,
+                createdAt: rawAnchor.created_at || rawAnchor.timestamp || new Date().toISOString(),
+                notes: rawAnchor.notes || null,
+                reviewFlags: rawAnchor.review_flags || []
+            };
+        }
+
+        function loadSyncMapPayload(payload) {
+            state.sessionId = payload.session_id || payload.sessionId || '';
+            state.otterBundleId = payload.otter_bundle_id || payload.otterBundleId || '';
+            state.syncStatus = payload.status || 'draft';
+            elements.sessionIdInput.value = state.sessionId;
+            elements.otterBundleInput.value = state.otterBundleId;
+            elements.syncStatusSelect.value = state.syncStatus;
+
+            const legacyOffsetSeconds = payload.legacy_sync_offset_ms != null
+                ? Number(payload.legacy_sync_offset_ms) / 1000
+                : Number(payload.syncOffset || 0);
+            setSyncOffset(legacyOffsetSeconds);
+
+            const rawAnchors = Array.isArray(payload.anchors) && payload.anchors.length
+                ? payload.anchors
+                : Array.isArray(payload.syncPoints)
+                    ? payload.syncPoints
+                    : [];
+            state.syncPoints = rawAnchors.map((anchor, index) => (
+                hydrateAnchor(anchor, index + 1, Math.round(legacyOffsetSeconds * 1000))
+            ));
+            state.manualLocalOverride = false;
+
+            renderSyncReview();
+            checkReady();
+        }
+
+        function handleFileUpload(file, type) {
+            if (!file) return;
+            const isAudio = file.type.startsWith('audio/');
+            const isText = file.type === 'text/plain' || /\.(txt|srt|vtt)$/i.test(file.name);
+
+            if (type === 'breathworkAudio' || type === 'otterAudio') {
+                if (!isAudio) {
+                    alert('Por favor carga un archivo de audio');
+                    return;
+                }
+                const targetStateKey = type === 'breathworkAudio' ? 'breathworkAudioFile' : 'otterAudioFile';
+                const targetNameElement = type === 'breathworkAudio' ? elements.breathworkFilename : elements.otterFilename;
+                const targetUploadElement = type === 'breathworkAudio' ? elements.breathworkAudioUpload : elements.otterAudioUpload;
+                const targetAudioElement = type === 'breathworkAudio' ? elements.breathworkAudio : elements.otterAudio;
+                state[targetStateKey] = file;
+                targetNameElement.textContent = file.name;
+                targetNameElement.classList.remove('hidden');
+                targetUploadElement.classList.add('has-file');
+                targetAudioElement.src = URL.createObjectURL(file);
+                if (type === 'breathworkAudio') state.breathworkAudio = targetAudioElement;
+                if (type === 'otterAudio') state.otterAudio = targetAudioElement;
+                checkReady();
+                return;
+            }
+
+            if (type === 'breathworkTranscript' || type === 'otterTranscript') {
+                if (!isText) {
+                    alert('Por favor carga un archivo de transcript (.txt, .srt, .vtt)');
+                    return;
+                }
+                const stateKey = type === 'breathworkTranscript' ? 'breathworkTranscriptFile' : 'otterTranscriptFile';
+                const transcriptKey = type === 'breathworkTranscript' ? 'breathworkTranscript' : 'otterTranscript';
+                const nameElement = type === 'breathworkTranscript' ? elements.breathworkTranscriptName : elements.otterTranscriptName;
+                const uploadElement = type === 'breathworkTranscript' ? elements.breathworkTranscriptUpload : elements.otterTranscriptUpload;
+                const container = type === 'breathworkTranscript' ? elements.breathworkTranscriptContent : elements.otterTranscriptContent;
+                const badge = type === 'breathworkTranscript' ? elements.breathworkBadge : elements.otterBadge;
+                const source = type === 'breathworkTranscript' ? 'breathwork' : 'otter';
+
+                state[stateKey] = file;
+                nameElement.textContent = file.name;
+                nameElement.classList.remove('hidden');
+                uploadElement.classList.add('has-file');
+
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    state[transcriptKey] = parseTranscript(event.target.result, source, file.name);
+                    renderTranscript(state[transcriptKey], container, badge, source);
+                    renderSyncReview();
+                    checkReady();
+                };
+                reader.readAsText(file);
+                return;
+            }
+
+            if (type === 'syncMap') {
+                state.syncMapFile = file;
+                elements.syncMapName.textContent = file.name;
+                elements.syncMapName.classList.remove('hidden');
+                elements.syncMapUpload.classList.add('has-file');
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        loadSyncMapPayload(JSON.parse(event.target.result));
+                        updateStatus('session-sync.json cargado', 'ready');
+                    } catch (error) {
+                        console.error(error);
+                        alert('No se pudo leer el session-sync.json');
+                    }
+                };
+                reader.readAsText(file);
+            }
+        }
+
+        elements.breathworkAudioFile.addEventListener('change', (event) => handleFileUpload(event.target.files[0], 'breathworkAudio'));
+        elements.otterAudioFile.addEventListener('change', (event) => handleFileUpload(event.target.files[0], 'otterAudio'));
+        elements.breathworkTranscriptFile.addEventListener('change', (event) => handleFileUpload(event.target.files[0], 'breathworkTranscript'));
+        elements.otterTranscriptFile.addEventListener('change', (event) => handleFileUpload(event.target.files[0], 'otterTranscript'));
+        elements.syncMapFile.addEventListener('change', (event) => handleFileUpload(event.target.files[0], 'syncMap'));
+
+        elements.sessionIdInput.addEventListener('input', (event) => {
+            state.sessionId = event.target.value.trim();
+            renderSyncReview();
+        });
+        elements.otterBundleInput.addEventListener('input', (event) => {
+            state.otterBundleId = event.target.value.trim();
+            renderSyncReview();
+        });
+        elements.syncStatusSelect.addEventListener('change', (event) => {
+            state.syncStatus = event.target.value;
+            renderSyncReview();
+        });
+
         elements.playBtn.addEventListener('click', togglePlay);
         elements.playBtnTranscript.addEventListener('click', togglePlay);
         elements.pauseBtn.addEventListener('click', pause);
         elements.stopBtn.addEventListener('click', stop);
-        elements.markSyncBtn.addEventListener('click', markSyncPoint);
-        elements.markSyncBtnTranscript.addEventListener('click', markSyncPoint);
+        elements.markSyncBtn.addEventListener('click', () => createAnchor('manual_mark'));
+        elements.markSyncBtnTranscript.addEventListener('click', () => createAnchor('manual_mark'));
+        elements.markPauseBtn.addEventListener('click', () => createAnchor('pause_resume'));
+        elements.markPauseBtnTranscript.addEventListener('click', () => createAnchor('pause_resume'));
         elements.exportSyncBtn.addEventListener('click', exportSyncMetadata);
         elements.exportTranscriptBtn.addEventListener('click', exportMergedTranscript);
-        
         elements.speedSlider.addEventListener('input', updateSpeed);
         elements.syncSlider.addEventListener('input', updateSyncOffset);
-        elements.autoFollowToggle.addEventListener('change', (e) => {
-            state.autoFollowTranscript = e.target.checked;
+        elements.autoFollowToggle.addEventListener('change', (event) => {
+            state.autoFollowTranscript = event.target.checked;
         });
         elements.goToTopControlsBtn.addEventListener('click', () => {
             elements.controlsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
-        
-        // Initial UI sync
-        syncPlayButtonLabels();
 
-        // Time update loop
+        syncPlayButtonLabels();
+        setSyncOffset(0);
+        renderSyncReview();
+
         setInterval(() => {
+            if (state.isPlaying && !state.manualLocalOverride) {
+                syncOtterPlaybackToBreathwork(false);
+            }
             updateTimeDisplay();
             updateActiveSegments();
-        }, 100);
-        
-        // Drag and drop
+        }, 120);
+
         const uploadBoxes = [
             { el: elements.breathworkAudioUpload, type: 'breathworkAudio' },
             { el: elements.otterAudioUpload, type: 'otterAudio' },
             { el: elements.breathworkTranscriptUpload, type: 'breathworkTranscript' },
-            { el: elements.otterTranscriptUpload, type: 'otterTranscript' }
+            { el: elements.otterTranscriptUpload, type: 'otterTranscript' },
+            { el: elements.syncMapUpload, type: 'syncMap' }
         ];
-        
+
         uploadBoxes.forEach(({ el, type }) => {
-            el.addEventListener('dragover', (e) => {
-                e.preventDefault();
+            el.addEventListener('dragover', (event) => {
+                event.preventDefault();
                 el.classList.add('drop-zone');
             });
-            
             el.addEventListener('dragleave', () => {
                 el.classList.remove('drop-zone');
             });
-            
-            el.addEventListener('drop', (e) => {
-                e.preventDefault();
+            el.addEventListener('drop', (event) => {
+                event.preventDefault();
                 el.classList.remove('drop-zone');
-                const file = e.dataTransfer.files[0];
-                handleFileUpload(file, type);
+                handleFileUpload(event.dataTransfer.files[0], type);
             });
         });
-        
-        // Keyboard shortcuts
-        document.addEventListener('keydown', (e) => {
-            if (e.target.tagName === 'INPUT') return;
-            
-            switch(e.key) {
+
+        document.addEventListener('keydown', (event) => {
+            const tagName = event.target.tagName;
+            if (tagName === 'INPUT' || tagName === 'SELECT' || tagName === 'TEXTAREA') return;
+
+            switch (event.key) {
                 case ' ':
-                    e.preventDefault();
+                    event.preventDefault();
                     togglePlay();
                     break;
                 case 'Escape':
@@ -1268,16 +1971,20 @@
                     break;
                 case 'm':
                 case 'M':
-                    markSyncPoint();
+                    createAnchor('manual_mark');
+                    break;
+                case 'p':
+                case 'P':
+                    createAnchor('pause_resume');
                     break;
                 case 'ArrowLeft':
                     if (state.breathworkAudio) {
-                        state.breathworkAudio.currentTime -= 5;
+                        seekTo(Math.max(0, state.breathworkAudio.currentTime - 5), 'breathwork');
                     }
                     break;
                 case 'ArrowRight':
                     if (state.breathworkAudio) {
-                        state.breathworkAudio.currentTime += 5;
+                        seekTo(state.breathworkAudio.currentTime + 5, 'breathwork');
                     }
                     break;
             }
