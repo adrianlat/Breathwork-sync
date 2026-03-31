@@ -1590,6 +1590,14 @@
             elements.otterTime.textContent = formatTime(otterSeconds);
         }
 
+        function scrollSegmentWithinContainer(container, node) {
+            const targetTop = Math.max(
+                0,
+                node.offsetTop - (container.clientHeight / 2) + (node.offsetHeight / 2)
+            );
+            container.scrollTo({ top: targetTop, behavior: 'smooth' });
+        }
+
         function updateSegmentPanel(transcript, container, activeIndex, nextStateKey) {
             const nodes = container.querySelectorAll('.transcript-segment');
             if (activeIndex === state[nextStateKey]) return;
@@ -1598,7 +1606,7 @@
                 const isActive = index === activeIndex;
                 node.classList.toggle('active', isActive);
                 if (isActive && state.autoFollowTranscript) {
-                    node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    scrollSegmentWithinContainer(container, node);
                 }
             });
         }
